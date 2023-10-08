@@ -1,20 +1,13 @@
-PREFIX := /usr/share
+.POSIX:
 
-#install by default
-all: install
+PREFIX ?= /usr/local
 
 install:
-	install -Dm644 ./LICENSE "$(PREFIX)/licenses/walogram/LICENSE"
-	install -Dm755 ./walogram "$(PREFIX)/walogram/walogram"
-	install -Dm644 ./colors.wt-constants "$(PREFIX)/walogram/colors.wt-constants"
-	rm -f $(PREFIX)/walogram/.shortcut
-	echo "/bin/sh -c \"$(PREFIX)/walogram/walogram \$$*\"" >> $(PREFIX)/walogram/.shortcut
-	chmod 755 $(PREFIX)/walogram/.shortcut
-	install -Dm755 $(PREFIX)/walogram/.shortcut "/usr/bin/walogram"
+	install -Dm755 walogram ${DESTDIR}${PREFIX}/bin/walogram
+	install -Dm644 colors.wt-constants ${DESTDIR}${PREFIX}/share/walogram/colors.wt-constants
 
 uninstall:
-	rm -rf "$(PREFIX)/licenses/walogram"
-	rm -rf "$(PREFIX)/walogram"
-	rm -f "/usr/bin/walogram"
+	rm -f ${DESTDIR}${PREFIX}/bin/walogram
+	rm -rf ${DESTDIR}${PREFIX}/share/walogram
 
-.PHONY: all install uninstall
+.PHONY: install uninstall
