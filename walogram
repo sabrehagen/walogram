@@ -73,7 +73,7 @@ mode='wal'
 bg_mode='background'
 bg='wal'
 
-while getopts ":hwtp:b:d:gr" opt; do case "$opt" in
+while getopts ":hwtp:b:g" opt; do case "$opt" in
 	h) usage; exit 0 ;;
 	w) if [[ "$mode" == 'palette' ]]; then
 		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
@@ -103,21 +103,12 @@ while getopts ":hwtp:b:d:gr" opt; do case "$opt" in
 	fi
 	bg="$OPTARG"
 	;;
-	d) if mkdir -p "$2" 2> /dev/null; then
-		dest="$2"
-	else
-		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCould not create '$2' verify the permissions in it's parent directory and retry.\\e[0m"
-		exit_abnormal
-	fi
-	;;
 	g)       if [ -n "$blur" ]; then
 		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mDo not set -g and --gaussian-blur together.\\e[0m"
 		exit_abnormal
 	fi
 	blur="0x16"
 	;;
-	r)       restart_on_gen=true
-		;;
 	:) error "'-$OPTARG' requires argument" ;;
 	\?) error "invalid option: '$OPTARG'" ;;
 esac done
@@ -146,7 +137,7 @@ fi
 # Prepare the conditions for the other functions.
 prepare() {
 	pre="$(mktemp -d)"
-  [ -z "$dest" ] && dest="${XDG_CACHE_HOME:-${HOME}/.cache}/walogram"
+	dest="${XDG_CACHE_HOME:-${HOME}/.cache}/walogram"
   mkdir -p "$pre"
   mkdir -p "$dest"
   # rm -f "${dest}/${mode}.tdesktop-theme"
@@ -304,8 +295,6 @@ create_palette() {
     zip -q "${mode}.tdesktop-theme" colors.tdesktop-theme "${bg_mode}.jpg"
 
     cp "${mode}.tdesktop-theme" "$dest"
-
-    [ -n "$restart_on_gen" ] && pkill -f telegram-desktop && nohup telegram-desktop &> /dev/null &
 }
 
 main() {
