@@ -68,85 +68,59 @@ else
   }
 fi
 
-options=$(getopt -o hwtp:b:d:gr --long help,wal,tiled,palette:,background:,destination:,gaussian-blur:,restart -- "$@")
-if [ $? != 0 ] ; then exit_abnormal; fi
-eval set -- "$options"
-
 # default values
 mode='wal'
 bg_mode='background'
 bg='wal'
 
-while true; do
-  case "$1" in
-    -h) usage; exit 0 ;;
-    --help) help; exit 0 ;;
-    -w | --wal )
-      if [[ "$mode" == 'palette' ]]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
-        exit_abnormal
-      fi
-      if [[ ! -d "${XDG_CACHE_HOME:-${HOME}/.cache}/wal" ]]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mWal must be run before running walogram.\\e[0m"
-        exit_abnormal
-      fi
-      mode='wal'
-      shift ;;
-    -t | --tiled )
-      bg_mode="tiled"
-      shift ;;
-    -p | --palette )
-      if [[ "$mode" == 'wal' ]]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
-        exit_abnormal
-      fi
-      if [[ ! -f "$2" ]]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette file '$2' could not be found.\\e[0m"
-        exit_abnormal
-      fi
-      mode='palette'
-      palette_file=$2
-      shift 2 ;;
-    -b | --background )
-      if [[ ! -f "$2" ]]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mBackground file '$2' could not be found.\\e[0m"
-        exit_abnormal
-      fi
-      bg="$2"
-      shift 2 ;;
-    -d | --destination )
-      if (mkdir -p "$2" 2> /dev/null); then
-        dest="$2"
-      else
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCould not create '$2' verify the permissions in it's parent directory and retry.\\e[0m"
-        exit_abnormal
-      fi
-      shift 2 ;;
-    -g)
-      if [ -n "$blur" ]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mDo not set -g and --gaussian-blur together.\\e[0m"
-        exit_abnormal
-      fi
-      blur="0x16"
-      shift ;;
-    --gaussian-blur )
-      if [ -n "$blur" ]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mDo not set -g and --gaussian-blur together.\\e[0m"
-        exit_abnormal
-      fi
-      if [ -z "$2" ] || [ "$(expr "$2" : '^[[:digit:]]\+x[[:digit:]]\+$')" -eq 0 ]; then
-        printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mBlur option not recognized, see https://legacy.imagemagick.org/Usage/blur/#blur_args for reference.\\e[0m"
-        exit_abnormal
-      fi
-      blur="$2"
-      shift 2 ;;
-    -r | --restart )
-      restart_on_gen=true
-      shift ;;
-    -- ) shift; break ;;
-    * ) break ;;
-  esac
-done
+while getopts ":hwtp:b:d:gr" opt; do case "$opt" in
+	h) usage; exit 0 ;;
+	w) if [[ "$mode" == 'palette' ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
+		exit_abnormal
+	fi
+	if [[ ! -d "${XDG_CACHE_HOME:-${HOME}/.cache}/wal" ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mWal must be run before running walogram.\\e[0m"
+		exit_abnormal
+	fi
+	mode='wal'
+	;;
+	t)       bg_mode="tiled" ;;
+	p)       if [[ "$mode" == 'wal' ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
+		exit_abnormal
+	fi
+	if [[ ! -f "$OPTARG" ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette file '$OPTARG' could not be found.\\e[0m"
+		exit_abnormal
+	fi
+	mode='palette'
+	palette_file=$OPTARG
+	;;
+	b)       if [[ ! -f "$OPTARG" ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mBackground file '$OPTARG' could not be found.\\e[0m"
+		exit_abnormal
+	fi
+	bg="$OPTARG"
+	;;
+	d) if mkdir -p "$2" 2> /dev/null; then
+		dest="$2"
+	else
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCould not create '$2' verify the permissions in it's parent directory and retry.\\e[0m"
+		exit_abnormal
+	fi
+	;;
+	g)       if [ -n "$blur" ]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mDo not set -g and --gaussian-blur together.\\e[0m"
+		exit_abnormal
+	fi
+	blur="0x16"
+	;;
+	r)       restart_on_gen=true
+		;;
+	:) error "'-$OPTARG' requires argument" ;;
+	\?) error "invalid option: '$OPTARG'" ;;
+esac done
 
 # source this here in case wal is not an option
 if [[ "$mode" == 'wal' ]]; then
@@ -298,7 +272,7 @@ create_palette() {
 
     create_colors > "${pre}/colors.tdesktop-theme"
 
-    const="$(<"/usr/local/share/colors.wt-constants")"
+    const="$(<"/usr/local/share/walogram/colors.wt-constants")"
     printf '%s' "$const" >> "${pre}/colors.tdesktop-theme"
     cd "${pre}" || exit 1;
 
