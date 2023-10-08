@@ -4,17 +4,17 @@ PREFIX := /usr/share
 all: install
 
 install:
-	install -Dm644 ./LICENSE "$(PREFIX)/licenses/wal-telegram/LICENSE"
-	install -Dm755 ./wal-telegram "$(PREFIX)/wal-telegram/wal-telegram"
-	install -Dm644 ./colors.wt-constants "$(PREFIX)/wal-telegram/colors.wt-constants"
-	rm -f $(PREFIX)/wal-telegram/.shortcut
-	echo "/bin/sh -c \"$(PREFIX)/wal-telegram/wal-telegram \$$*\"" >> $(PREFIX)/wal-telegram/.shortcut
-	chmod 755 $(PREFIX)/wal-telegram/.shortcut
-	install -Dm755 $(PREFIX)/wal-telegram/.shortcut "/usr/bin/wal-telegram"
+	install -Dm644 ./LICENSE "$(PREFIX)/licenses/walogram/LICENSE"
+	install -Dm755 ./walogram "$(PREFIX)/walogram/walogram"
+	install -Dm644 ./colors.wt-constants "$(PREFIX)/walogram/colors.wt-constants"
+	rm -f $(PREFIX)/walogram/.shortcut
+	echo "/bin/sh -c \"$(PREFIX)/walogram/walogram \$$*\"" >> $(PREFIX)/walogram/.shortcut
+	chmod 755 $(PREFIX)/walogram/.shortcut
+	install -Dm755 $(PREFIX)/walogram/.shortcut "/usr/bin/walogram"
 
 uninstall:
-	rm -rf "$(PREFIX)/licenses/wal-telegram"
-	rm -rf "$(PREFIX)/wal-telegram"
-	rm -f "/usr/bin/wal-telegram"
+	rm -rf "$(PREFIX)/licenses/walogram"
+	rm -rf "$(PREFIX)/walogram"
+	rm -f "/usr/bin/walogram"
 
 .PHONY: all install uninstall
