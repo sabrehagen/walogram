@@ -49,24 +49,6 @@ error() {
 	exit 1
 }
 
-command -v zip >/dev/null 2>&1 || error "A zipping utility is needed for this script, consider installing zip or gzip"
-
-# do we have 'magick'
-if command -v magick >/dev/null; then
-	_convert() {
-		magick convert "$@"
-	}
-	_identify() {
-		magick identify "$@"
-	}
-else
-	_convert() {
-		convert "$@"
-	}
-	_identify() {
-		identify "$@"
-	}
-fi
 
 # default values
 mode='wal'
@@ -141,6 +123,30 @@ if [[ "$bg_mode" == 'tiled' ]] && [[ "$bg" != 'wal' ]]; then
 	printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37mBackground option while using tiled mode is useless.\\e[0m"
 fi
 
+check() {
+	# do we have 'magick'
+	if command -v magick >/dev/null 2>&1; then
+		_convert() {
+			magick convert "$@"
+		}
+	elif command -v convert >/dev/null 2>&1; then
+		_convert() {
+			convert "$@"
+		}
+	else
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mImageMagick's 'convert' is requred.\\e[0m"
+		exit_abnormal
+	fi
+
+	command -v zip >/dev/null 2>&1 || error "A zipping utility is needed for this script, consider installing zip or gzip"
+
+	if [[ ! -d "${XDG_CACHE_HOME:-${HOME}/.cache}/wal" ]]; then
+		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mWal must be run before running walogram.\\e[0m"
+		exit_abnormal
+	fi
+}
+
+
 # Prepare the conditions for the other functions.
 prepare() {
 	# pre="$(mktemp -d)"
@@ -148,7 +154,7 @@ prepare() {
 	rm -rf $pre
 	dest="${XDG_CACHE_HOME:-${HOME}/.cache}/walogram"
 	mkdir -p "$pre"
-	mkdir -p "$dest"
+	mkdir -p "$dest" || error "unable to create cache directory: $dest"
 	# rm -f "${dest}/${mode}.tdesktop-theme"
 
 	if [[ -n $blur ]]; then blur="-blur $blur"; fi
@@ -240,7 +246,7 @@ create_palette() {
 }
 
 main() {
-	prepare && create_palette && printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette generated succesfully.\\e[0m"
+	check && prepare && create_palette && printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette generated succesfully.\\e[0m"
 }
 
 main
