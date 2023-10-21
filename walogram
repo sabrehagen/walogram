@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2154
 
 # A script that generates themes for Telegram
 # based on an arbitrary 16-colors palette or by
@@ -33,6 +34,7 @@ Options:
   -r --restart        Restart the telegram app after generation.
 EOF
 }
+
 usage() {
 	cat <<EOF
 Usage:
@@ -40,20 +42,23 @@ Usage:
   $0 --palette=<path_to_sh_file> [--tiled] [--background=<path_to_background_image>] [--destination=<destination_path>] [-g|--gaussian-blur=<blur_argument (default: 0x16)>] [-r|--restart]
 EOF
 }
+
 exit_abnormal() {
 	usage
 	exit 1
 }
+msg() {
+	printf "[1;31m ::[0m %s\\n" "$@"
+}
 error() {
-	printf "[1;31m ::[0m %s\\n" "$1" >&2
+	msg "$@" >&2
 	exit 1
 }
 
-
 # default values
-mode='wal'
-bg_mode='background'
-bg='wal'
+mode="wal"
+bg_mode="background"
+bg="wal"
 
 while getopts ":hwtp:b:g" opt; do case "$opt" in
 	h)
@@ -61,55 +66,35 @@ while getopts ":hwtp:b:g" opt; do case "$opt" in
 		exit 0
 		;;
 	w)
-		if [[ "$mode" == 'palette' ]]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
-			exit_abnormal
-		fi
-		if [[ ! -d "${XDG_CACHE_HOME:-${HOME}/.cache}/wal" ]]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mWal must be run before running walogram.\\e[0m"
-			exit_abnormal
-		fi
+		[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
 		mode='wal'
 		;;
 	t) bg_mode="tiled" ;;
 	p)
-		if [[ "$mode" == 'wal' ]]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mCannot use wal and palette together.\\e[0m"
-			exit_abnormal
-		fi
-		if [[ ! -f "$OPTARG" ]]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette file '$OPTARG' could not be found.\\e[0m"
-			exit_abnormal
-		fi
-		mode='palette'
+		[ ! -f "$OPTARG" ] && error "palette file '$OPTARG' could not be found"
+		mode="palette"
 		palette_file=$OPTARG
 		;;
 	b)
-		if [[ ! -f "$OPTARG" ]]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mBackground file '$OPTARG' could not be found.\\e[0m"
-			exit_abnormal
-		fi
+		[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
 		bg="$OPTARG"
 		;;
 	g)
-		if [ -n "$blur" ]; then
-			printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mDo not set -g and --gaussian-blur together.\\e[0m"
-			exit_abnormal
-		fi
-		blur="0x16"
+		[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
+		blur="true"
 		;;
 	:) error "'-$OPTARG' requires argument" ;;
-	\?) error "invalid option: '$OPTARG'" ;;
+	\?) error "invalid option: '-$OPTARG'" ;;
 	esac done
 
-# source this here in case wal is not an option
-if [[ "$mode" == 'wal' ]]; then
-	. "${XDG_CACHE_HOME:-${HOME}/.cache}/wal/colors.sh"
+# shellcheck source=/dev/null
+if [ "$mode" = "wal" ]; then
+	. "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
 else
 	. "$palette_file"
 fi
 
-# Set colors from 9 to 16 for pywal16
+# Make sure all 16 colors are set
 [ -z "$color8" ] && color8="$color0"
 [ -z "$color9" ] && color9="$color1"
 [ -z "$color10" ] && color10="$color2"
@@ -119,84 +104,71 @@ fi
 [ -z "$color14" ] && color14="$color6"
 [ -z "$color15" ] && color15="$color7"
 
-if [[ "$bg_mode" == 'tiled' ]] && [[ "$bg" != 'wal' ]]; then
-	printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37mBackground option while using tiled mode is useless.\\e[0m"
-fi
-
 check() {
-	# do we have 'magick'
 	if command -v magick >/dev/null 2>&1; then
-		_convert() {
-			magick convert "$@"
-		}
+		convert() { magick convert "$@"; }
 	elif command -v convert >/dev/null 2>&1; then
-		_convert() {
-			convert "$@"
-		}
+		convert() { command convert "$@"; }
 	else
-		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mImageMagick's 'convert' is requred.\\e[0m"
-		exit_abnormal
+		error "ImageMagick's 'convert' is required"
 	fi
 
-	command -v zip >/dev/null 2>&1 || error "A zipping utility is needed for this script, consider installing zip or gzip"
+	command -v zip >/dev/null 2>&1 || error "zip is required"
 
-	if [[ ! -d "${XDG_CACHE_HOME:-${HOME}/.cache}/wal" ]]; then
-		printf '%b\n\n' "\\e[1;31m::\\e[0m \\e[1;37mWal must be run before running walogram.\\e[0m"
-		exit_abnormal
-	fi
+	[ ! -d "${XDG_CACHE_HOME:-$HOME/.cache}/wal" ] && error "directory not found: ${XDG_CACHE_HOME:-$HOME/.cache}/wal" "wal must be run before walogram"
+
+	return 0
 }
-
 
 # Prepare the conditions for the other functions.
 prepare() {
-	# pre="$(mktemp -d)"
-	pre=~/.local/src/walogram/pre
-	rm -rf $pre
-	dest="${XDG_CACHE_HOME:-${HOME}/.cache}/walogram"
-	mkdir -p "$pre"
+	pre="$(mktemp -d)"
+	dest="${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
 	mkdir -p "$dest" || error "unable to create cache directory: $dest"
-	# rm -f "${dest}/${mode}.tdesktop-theme"
 
-	if [[ -n $blur ]]; then blur="-blur $blur"; fi
-	if [ $bg_mode = background ]; then
-		if [[ $bg = wal ]]; then
-			bg_path="$(<"${XDG_CACHE_HOME:-${HOME}/.cache}/wal/wal")"
-		else # if bg path is set
+	# pre=~/.local/src/walogram/pre
+	# rm -rf "$pre"
+	# mkdir -p "$pre"
+
+	if [ "$bg_mode" = "background" ]; then
+		if [ "$bg" = "wal" ]; then
+			read -r bg_path <"${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
+		else
 			bg_path="$bg"
 		fi
-		_convert -resize 1920x1080 $blur "$bg_path" "${pre}/$bg_mode.jpg"
+		convert ${blur:+-blur 0x16} -resize 1920x1080 "$bg_path" "$pre/$bg_mode.jpg"
 	else # bg_mode == tiled
-		_convert $blur -size 256x256 "xc:$color0" "$pre/tiled.jpg"
+		convert -size 256x256 "xc:$color0" "$pre/$bg_mode.jpg"
 	fi
 }
 
 create_colors() {
-	colors=(0 1 2 3 4 5 7 8 9 10 11 12 13 14 15)
-	divisions=(10 20 30 40 50 60 70 80 90)
-	alphas=(00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee)
+	colors="0 1 2 3 4 5 7 8 9 10 11 12 13 14 15"
+	divisions="10 20 30 40 50 60 70 80 90"
+	alphas="00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee"
 
-	for i in "${colors[@]}"; do
+	for i in $colors; do
 		color="color${i}"
 		c_rgb_12d="$((0x"${!color:1:2}"))"
 		c_rgb_34d="$((0x"${!color:3:2}"))"
 		c_rgb_56d="$((0x"${!color:5:2}"))"
 
-		for division in "${divisions[@]}"; do
+		for division in $divisions; do
 			# Lighter
 			c_r=$((c_rgb_12d + "$((c_rgb_12d * (division / 10) / 10))"))
 			c_g=$((c_rgb_34d + "$((c_rgb_34d * (division / 10) / 10))"))
 			c_b=$((c_rgb_56d + "$((c_rgb_56d * (division / 10) / 10))"))
-			[[ "${c_r}" -ge 255 ]] && c_r=255
-			[[ "${c_g}" -ge 255 ]] && c_g=255
-			[[ "${c_b}" -ge 255 ]] && c_b=255
+			[ "$c_r" -ge 255 ] && c_r=255
+			[ "$c_g" -ge 255 ] && c_g=255
+			[ "$c_b" -ge 255 ] && c_b=255
 			printf -v c_hex_r '%x' "$c_r"
 			printf -v c_hex_g '%x' "$c_g"
 			printf -v c_hex_b '%x' "$c_b"
-			[[ "${#c_hex_r}" -eq 1 ]] && c_hex_r="0${c_hex_r}"
-			[[ "${#c_hex_g}" -eq 1 ]] && c_hex_g="0${c_hex_g}"
-			[[ "${#c_hex_b}" -eq 1 ]] && c_hex_b="0${c_hex_b}"
+			[ "${#c_hex_r}" -eq 1 ] && c_hex_r="0${c_hex_r}"
+			[ "${#c_hex_g}" -eq 1 ] && c_hex_g="0${c_hex_g}"
+			[ "${#c_hex_b}" -eq 1 ] && c_hex_b="0${c_hex_b}"
 			c_hex="#${c_hex_r}${c_hex_g}${c_hex_b}"
-			declare -g "color${i}_lighter_${division}=$c_hex"
+			eval "color${i}_lighter_${division}=${c_hex}"
 
 			# Darker
 			c_r=$((c_rgb_12d - "$((c_rgb_12d * (division / 10) / 10))"))
@@ -205,25 +177,25 @@ create_colors() {
 			printf -v c_hex_r '%x' "$c_r"
 			printf -v c_hex_g '%x' "$c_g"
 			printf -v c_hex_b '%x' "$c_b"
-			[[ "${#c_hex_r}" -eq 1 ]] && c_hex_r="0${c_hex_r}"
-			[[ "${#c_hex_g}" -eq 1 ]] && c_hex_g="0${c_hex_g}"
-			[[ "${#c_hex_b}" -eq 1 ]] && c_hex_b="0${c_hex_b}"
+			[ "${#c_hex_r}" -eq 1 ] && c_hex_r="0${c_hex_r}"
+			[ "${#c_hex_g}" -eq 1 ] && c_hex_g="0${c_hex_g}"
+			[ "${#c_hex_b}" -eq 1 ] && c_hex_b="0${c_hex_b}"
 			c_hex="#${c_hex_r}${c_hex_g}${c_hex_b}"
-			declare -g "color${i}_darker_${division}=$c_hex"
+			eval "color${i}_darker_${division}=${c_hex}"
 		done
 	done
 
-	for i in "${colors[@]}"; do
+	for i in $colors; do
 		echo "color$i: $(eval "echo \$color${i}");"
 
 		echo "// Lighter and darker variants of the color."
-		for division in "${divisions[@]}"; do
+		for division in $divisions; do
 			echo "colorLighter${i}_${division}: $(eval "echo \$color${i}_lighter_${division}");"
 			echo "colorDarker${i}_${division}: $(eval "echo \$color${i}_darker_${division}");"
 		done
 
 		echo "// Alpha colors."
-		for alpha in "${alphas[@]}"; do
+		for alpha in $alphas; do
 			echo "colorAlpha${i}_${alpha}: $(eval "echo \${color${i}}${alpha}");"
 		done
 		echo ""
@@ -233,21 +205,19 @@ create_colors() {
 # Create colors.tdesktop-palette using the colors generated by create_colors()
 # and the colors.wt-constants file.
 create_palette() {
+	create_colors >"$pre/colors.tdesktop-theme"
+	const="$(cat /usr/local/share/walogram/colors.wt-constants)"
+	printf '%s' "$const" >>"$pre/colors.tdesktop-theme"
 
-	create_colors >"${pre}/colors.tdesktop-theme"
+	cd "$pre" || exit 1
+	zip -q "$mode.tdesktop-theme" colors.tdesktop-theme "$bg_mode.jpg"
 
-	const="$(<"/usr/local/share/walogram/colors.wt-constants")"
-	printf '%s' "$const" >>"${pre}/colors.tdesktop-theme"
-	cd "${pre}" || exit 1
-
-	zip -q "${mode}.tdesktop-theme" colors.tdesktop-theme "${bg_mode}.jpg"
-
-	cp "${mode}.tdesktop-theme" "$dest"
+	cp -f "$mode.tdesktop-theme" "$dest"
 }
 
 main() {
-	check && prepare && create_palette && printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37mPalette generated succesfully.\\e[0m"
+	check && prepare && create_palette && msg "palette generated succesfully"
 }
-
 main
+
 # vim: ts=4 sw=4 noet ft=sh
