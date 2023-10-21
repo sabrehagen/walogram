@@ -143,65 +143,25 @@ fi
 
 # Prepare the conditions for the other functions.
 prepare() {
-	pre="$(mktemp -d)"
+	# pre="$(mktemp -d)"
+	pre=~/.local/src/walogram/pre
+	rm -rf $pre
 	dest="${XDG_CACHE_HOME:-${HOME}/.cache}/walogram"
 	mkdir -p "$pre"
 	mkdir -p "$dest"
 	# rm -f "${dest}/${mode}.tdesktop-theme"
 
-	if [[ "$bg" == "wal" ]]; then # if no background is specified
-		if [[ "$mode" == wal ]] && [[ "$bg_mode" == "background" ]]; then
-			# wal mode without tiled
+	if [[ -n $blur ]]; then blur="-blur $blur"; fi
+	if [ $bg_mode = background ]; then
+		if [[ $bg = wal ]]; then
 			bg_path="$(<"${XDG_CACHE_HOME:-${HOME}/.cache}/wal/wal")"
-			bg_file="${bg_path##*/}"
-			bg_file="${bg_file#.}" # if there is a '.' before the name
-			bg_ext="${bg_file##*.}"
-			if [[ "$bg_ext" == "$bg_file" ]]; then # if the file has no extension
-				if [[ $(file "$bg_path" | cut -d' ' -f2) = "PNG" ]]; then
-					bg_ext="png"
-				else
-					bg_ext="jpg" # fallback on jpg
-				fi
-			fi
-			cp "$bg_path" "${pre}/background.${bg_ext}"
-		elif [[ "$mode" == "palette" ]] && [[ "$bg_mode" == "background" ]]; then
-			if [[ -f "${HOME}/.fehbg" ]]; then
-				bg_path="$(tail -n1 "${HOME}/.fehbg" \
-					| sed "s/[^']*//" \
-					| awk '{print $1}' \
-					| sed "s/'//g")"
-				bg_file="${bg_path##*/}"
-				bg_file="${bg_file#.}" # if there is a '.' before the name
-				bg_ext="${bg_file##*.}"
-				if [[ "$bg_ext" == "$bg_file" ]]; then # if the file has no extension
-					if [[ $(file "$bg_path" | cut -d' ' -f2) = "PNG" ]]; then
-						bg_ext="png"
-					else
-						bg_ext="jpg" # fallback on jpg
-					fi
-				fi
-				if [[ -f "$bg_path" ]]; then
-					cp "$bg_path" "${pre}/background.${bg_ext}"
-				fi
-			else # if .fehbg exists
-				printf '%b\n' "\\e[1;31m::\\e[0m \\e[1;37m~/.fehbg not found, falling back to tiled background.\\e[0m"
-				bg="tiled"
-			fi # if .fehbg exists
-		fi  # elif mode == palette
-	else # if bg == wal
-		bg="$(readlink -f "$bg")"
-		bg_file="${bg##*/}"
-		bg_file="${bg_file#.}" # if there is a '.' before the name
-		bg_ext="${bg_file##*.}"
-		if [[ "$bg_ext" == "$bg_file" ]]; then # if the file has no extension
-			if [[ $(file "$bg_path" | cut -d' ' -f2) = "PNG" ]]; then
-				bg_ext="png"
-			else
-				bg_ext="jpg" # fallback on jpg
-			fi
+		else # if bg path is set
+			bg_path="$bg"
 		fi
-		cp "$bg" "${pre}/background.${bg_ext}"
-	fi # if bg == wal
+		_convert -resize 1920x1080 $blur "$bg_path" "${pre}/$bg_mode.jpg"
+	else # bg_mode == tiled
+		_convert $blur -size 256x256 "xc:$color0" "$pre/tiled.jpg"
+	fi
 }
 
 create_colors() {
@@ -273,31 +233,6 @@ create_palette() {
 	const="$(<"/usr/local/share/walogram/colors.wt-constants")"
 	printf '%s' "$const" >>"${pre}/colors.tdesktop-theme"
 	cd "${pre}" || exit 1
-
-	if [[ -z $bg_ext ]]; then bg_ext="jpg"; fi
-
-	if [[ -n $blur ]]; then blur="-blur $blur"; fi
-
-	if [[ "$bg_mode" = "tiled" ]]; then
-		_convert -size 256x256 "xc:$color0" tiled.jpg
-	elif [[ "$bg_mode" = "background" ]]; then
-		img_size=$(_identify -format "%w" "${bg_mode}.${bg_ext}")
-		screen_size=$(xrandr | grep -P '(?<=connected)' | grep -oP '\d+x\d+\+\d+\+\d+' | sed 's/x/+/g' | awk -F '+' '{print $1}' | sort -ur | head -n 1)
-		# shellcheck disable=SC2086
-		_convert ${bg_mode}.${bg_ext} $blur -resize $((img_size > screen_size ? img_size : screen_size)) ${bg_mode}_tmp.jpg
-
-		# Try to get the image to a nice size
-		filesize=$(_identify -format "%B" "${bg_mode}_tmp.jpg")
-		quality=$(_identify -format "%Q" "${bg_mode}.${bg_ext}")
-
-		while [ "$filesize" -ge 1000000 ]; do
-			quality=$((quality - 5))
-			_convert "${bg_mode}.${bg_ext}" $blur -resize "$((img_size > screen_size ? img_size : screen_size))" -quality "$quality" "${bg_mode}_tmp.jpg"
-			filesize=$(_identify -format "%B" "${bg_mode}_tmp.jpg")
-		done
-
-		mv "${bg_mode}_tmp.jpg" "${bg_mode}.jpg"
-	fi
 
 	zip -q "${mode}.tdesktop-theme" colors.tdesktop-theme "${bg_mode}.jpg"
 
