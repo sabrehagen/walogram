@@ -23,32 +23,34 @@ mode="wal"
 bg_mode="background"
 bg="wal"
 
-while getopts ":hwtp:b:g" opt; do case "$opt" in
+while getopts ":hi:f:Btw" opt; do
+	case "$opt" in
 	h)
 		man walogram || error "could not open man page"
 		exit 0
 		;;
-	w)
-		[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
-		mode='wal'
+	i)
+		[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
+		bg="$OPTARG"
 		;;
-	t) bg_mode="tiled" ;;
-	p)
+	f)
 		[ ! -f "$OPTARG" ] && error "palette file '$OPTARG' could not be found"
 		mode="palette"
 		palette_file=$OPTARG
 		;;
-	b)
-		[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
-		bg="$OPTARG"
-		;;
-	g)
+	B)
 		[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
 		blur="true"
 		;;
+	t) bg_mode="tiled" ;;
+	w)
+		[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
+		mode='wal'
+		;;
 	:) error "'-$OPTARG' requires argument" ;;
 	\?) error "invalid option: '-$OPTARG'" ;;
-	esac done
+	esac
+done
 
 # shellcheck source=/dev/null
 if [ "$mode" = "wal" ]; then
