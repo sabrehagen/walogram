@@ -23,8 +23,12 @@ mode="wal"
 bg_mode="background"
 bg="wal"
 
-while getopts ":hi:f:Btw" opt; do
+while getopts ":vhi:f:b:Bctw" opt; do
 	case "$opt" in
+	v)
+		printf "walogram-VERSION\\n"
+		exit 0
+		;;
 	h)
 		man walogram || error "could not open man page"
 		exit 0
@@ -38,9 +42,19 @@ while getopts ":hi:f:Btw" opt; do
 		mode="palette"
 		palette_file=$OPTARG
 		;;
+	b)
+		printf "%s" "$OPTARG" | grep -E '^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$' || error "not a valid color code: $OPTARG"
+		background_color="$OPTARG"
+		bg_mode="tiled"
+		background_name="background.jpg"
+		;;
 	B)
 		[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
 		blur="true"
+		;;
+	c)
+		rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
+		msg "cleared cache"
 		;;
 	t) bg_mode="tiled" ;;
 	w)
@@ -51,6 +65,8 @@ while getopts ":hi:f:Btw" opt; do
 	\?) error "invalid option: '-$OPTARG'" ;;
 	esac
 done
+
+background_name="${background_name:-$bg_mode.jpg}"
 
 # shellcheck source=/dev/null
 if [ "$mode" = "wal" ]; then
@@ -101,9 +117,9 @@ prepare() {
 		else
 			bg_path="$bg"
 		fi
-		convert ${blur:+-blur 0x16} -resize 1920x1080 "$bg_path" "$pre/$bg_mode.jpg"
+		convert ${blur:+-blur 0x16} -resize 1920x1080 "$bg_path" "$pre/$background_name"
 	else # bg_mode == tiled
-		convert -size 256x256 "xc:$color0" "$pre/$bg_mode.jpg"
+		convert -size 256x256 "xc:${background_color:-$color0}" "$pre/$background_name"
 	fi
 }
 
@@ -175,7 +191,7 @@ create_palette() {
 	printf '%s' "$const" >>"$pre/colors.tdesktop-theme"
 
 	cd "$pre" || exit 1
-	zip -q "$mode.tdesktop-theme" colors.tdesktop-theme "$bg_mode.jpg"
+	zip -q "$mode.tdesktop-theme" colors.tdesktop-theme "$background_name"
 
 	cp -f "$mode.tdesktop-theme" "$dest"
 }
