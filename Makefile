@@ -11,7 +11,7 @@ install:
 	mkdir -p ${DESTDIR}${MANPREFIX}/man1
 	sed "s/VERSION/${VERSION}/g" < walogram.1 > ${DESTDIR}${MANPREFIX}/man1/walogram.1
 	chmod 644 ${DESTDIR}${MANPREFIX}/man1/walogram.1
-	install -Dm644 colors.wt-constants ${DESTDIR}${PREFIX}/share/walogram/colors.wt-constants
+	install -Dm644 constants.tdesktop-theme ${DESTDIR}${PREFIX}/share/walogram/constants.tdesktop-theme
 
 uninstall:
 	rm -f ${DESTDIR}${PREFIX}/bin/walogram ${DESTDIR}${MANPREFIX}/man1/walogram.1

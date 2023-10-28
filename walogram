@@ -11,7 +11,7 @@
 
 cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
 themename="wal.tdesktop-theme"
-constants="/usr/local/share/walogram/colors.wt-constants"
+constants="/usr/local/share/walogram/constants.tdesktop-theme"
 
 msg() {
 	printf "[1;31m ::[0m %s\\n" "$@"
@@ -166,6 +166,7 @@ main() {
 	gentheme && msg "palette generated succesfully"
 }
 
+[ ! -f "$constants" ] && error "constants file not found: $constants"
 [ -e "$cachedir" ] && [ ! -d "$cachedir" ] && error "cache directory location already exists and is not a directory: $cachedir"
 mkdir -p "$cachedir" || error "unable to create cache directory: $cachedir"
 [ ! -d "${XDG_CACHE_HOME:-$HOME/.cache}/wal" ] && error "wal cache directory not found: ${XDG_CACHE_HOME:-$HOME/.cache}/wal"
