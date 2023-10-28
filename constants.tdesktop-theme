@@ -1,12 +1,10 @@
-// vim:ft=cfg
-
-/* TODO: 1. Translate comments from italian to english (doing copy paste from
- *          telegram official documentation is not a good idea because IMHO
- *          it doesn't explain anything, useless).
- *       2. Remove unused alpha colors.
- *       3. Add the missing alpha colors.
- *       4. Fix colors marked with [UNTESTED].
- */
+// TODO
+// - Translate comments from italian to english.
+//   Doing copy paste from telegram official documentation is not
+//   a good idea because IMHO, because it doesn't explain anything.
+// - Remove unused alpha colors.
+// - Add the missing alpha colors.
+// - Fix colors marked with [UNTESTED].
 
 // Colors for testing purposes
 colorPink: #ff7fc6;
@@ -288,7 +286,7 @@ historyFileNameInFg: historyTextInFg;                        // inbox testo file
 historyFileNameInFgSelected: colorLighter7_40;               // inbox testo filename media selezionato
 historyFileNameOutFg: historyTextOutFg;                      // outbox testo filename media non selezionato
 historyFileNameOutFgSelected: colorLighter7_40;              // outbox testo filename media selezionato
-historyOutIconFg: colorLighter10_70;                                    // outbox tick/doppio tick testo non selezionato 
+historyOutIconFg: colorLighter10_70;                                    // outbox tick/doppio tick testo non selezionato
 historyOutIconFgSelected: colorLighter7_40;                  // outbox tick/doppio tick testo selezionato
 historyIconFgInverted: color2;                               // outbox tick/doppio tick media
 historySendingOutIconFg: color2;                             // outbox icona invio mex (orologio)
@@ -359,8 +357,8 @@ msgServiceBg: color0;                                        // bg mex di serviz
 msgServiceBgSelected: color10;                                // bg mex di servizio selezionato
 msgInReplyBarColor: color10;                                  // inbox colore testo tipo inoltrato da ecc... non selezionato
 msgInReplyBarSelColor: colorLighter7_40;                     // inbox colore testo tipo inoltrato da ecc.... selezionato
-msgOutReplyBarColor: color10;                                 // outbox colore testo tipo inoltrato da ecc.... non selezionato 
-msgOutReplyBarSelColor: colorLighter7_40;                     // outbox colore testo tipo inoltrato da ecc.... selezionato 
+msgOutReplyBarColor: color10;                                 // outbox colore testo tipo inoltrato da ecc.... non selezionato
+msgOutReplyBarSelColor: colorLighter7_40;                     // outbox colore testo tipo inoltrato da ecc.... selezionato
 msgImgReplyBarColor: msgServiceFg;                           // [UNTESTED]: colore testo inoltrato qunado si tratta di immagini
 msgInMonoFg: color7;                                         // inbox mex monospace non selezionato
 msgInMonoFgSelected: colorLighter7_40;                       // inbox mex monospace selezionato
@@ -374,7 +372,7 @@ msgFileThumbLinkInFg: lightButtonFg;                         // inbox file media
 msgFileThumbLinkInFgSelected: lightButtonFgOver;             // inbox file media file mex scarica selezionato
 msgFileThumbLinkOutFg: color10;                               // outbox file media file mex scarica non selezionato
 msgFileThumbLinkOutFgSelected: colorLighter7_40;             // outbox file media file mex scarica selezionato
-msgFileInBg: color2;                                         // inbox bg file audio cerchio download 
+msgFileInBg: color2;                                         // inbox bg file audio cerchio download
 msgFileInBgOver: colorLighter2_30;                           // inbox bg file audio cerchio download con cursore sopra
 msgFileInBgSelected: colorLighter2_50;                       // inbox bg file audio cerchio download selezionato
 msgFileOutBg: color2;                                        // outbox bg file audio cerchio download
@@ -449,7 +447,7 @@ historyToDownShadow: colorAlpha0_44;                         // ombra del botton
 historyComposeAreaBg: color0;                                // bg area di composizione in basso a destra della schermata principale
 historyComposeAreaFg: historyTextInFg;                       // fg dell'area appena citata
 historyComposeAreaFgService: msgInDateFg;                    // testo mex selezionato nell'area di composizione
-historyComposeIconFg: menuIconFg;                            // fg icone dell'area composizione 
+historyComposeIconFg: menuIconFg;                            // fg icone dell'area composizione
 historyComposeIconFgOver: menuIconFgOver;                    // fg icone dell'area composizione con cursore sopra
 historySendIconFg: windowBgActive;                           // fg icona invio messaggio
 historySendIconFgOver: windowBgActive;                       // fg icona invio messaggio con cursore sopra
@@ -583,3 +581,5 @@ sideBarBadgeFg: colorLighter7_40;
 
 // DUNNO
 profileOtherAdminStarFg: color7;                             // [UNTESTED]:
+
+// vim: ts=4 sw=4 noet ft=cfg
