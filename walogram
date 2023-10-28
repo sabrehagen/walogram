@@ -28,35 +28,35 @@ gencolors() {
 	alphas="00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee"
 
 	for i in $colors; do
-		color="color${i}"
-		c_rgb_12d="$((0x"${!color:1:2}"))"
-		c_rgb_34d="$((0x"${!color:3:2}"))"
-		c_rgb_56d="$((0x"${!color:5:2}"))"
+		color="color$i"
+		c_rgb_12d=$((0x"${!color:1:2}"))
+		c_rgb_34d=$((0x"${!color:3:2}"))
+		c_rgb_56d=$((0x"${!color:5:2}"))
 
 		for division in $divisions; do
-			# Lighter
-			c_r=$((c_rgb_12d + "$((c_rgb_12d * (division / 10) / 10))"))
-			c_g=$((c_rgb_34d + "$((c_rgb_34d * (division / 10) / 10))"))
-			c_b=$((c_rgb_56d + "$((c_rgb_56d * (division / 10) / 10))"))
+			# lighter variants
+			c_r=$((c_rgb_12d + (c_rgb_12d * (division / 10) / 10)))
+			c_g=$((c_rgb_34d + (c_rgb_34d * (division / 10) / 10)))
+			c_b=$((c_rgb_56d + (c_rgb_56d * (division / 10) / 10)))
 			[ "$c_r" -ge 255 ] && c_r=255
 			[ "$c_g" -ge 255 ] && c_g=255
 			[ "$c_b" -ge 255 ] && c_b=255
-			printf -v c_hex_r '%x' "$c_r"
-			printf -v c_hex_g '%x' "$c_g"
-			printf -v c_hex_b '%x' "$c_b"
+			c_hex_r="$(printf "%x" "$c_r")"
+			c_hex_g="$(printf "%x" "$c_g")"
+			c_hex_b="$(printf "%x" "$c_b")"
 			[ "${#c_hex_r}" -eq 1 ] && c_hex_r="0${c_hex_r}"
 			[ "${#c_hex_g}" -eq 1 ] && c_hex_g="0${c_hex_g}"
 			[ "${#c_hex_b}" -eq 1 ] && c_hex_b="0${c_hex_b}"
 			c_hex="#${c_hex_r}${c_hex_g}${c_hex_b}"
 			eval "color${i}_lighter_${division}=${c_hex}"
 
-			# Darker
-			c_r=$((c_rgb_12d - "$((c_rgb_12d * (division / 10) / 10))"))
-			c_g=$((c_rgb_34d - "$((c_rgb_34d * (division / 10) / 10))"))
-			c_b=$((c_rgb_56d - "$((c_rgb_56d * (division / 10) / 10))"))
-			printf -v c_hex_r '%x' "$c_r"
-			printf -v c_hex_g '%x' "$c_g"
-			printf -v c_hex_b '%x' "$c_b"
+			# darker variants
+			c_r=$((c_rgb_12d - (c_rgb_12d * (division / 10) / 10)))
+			c_g=$((c_rgb_34d - (c_rgb_34d * (division / 10) / 10)))
+			c_b=$((c_rgb_56d - (c_rgb_56d * (division / 10) / 10)))
+			c_hex_r="$(printf "%x" "$c_r")"
+			c_hex_g="$(printf "%x" "$c_g")"
+			c_hex_b="$(printf "%x" "$c_b")"
 			[ "${#c_hex_r}" -eq 1 ] && c_hex_r="0${c_hex_r}"
 			[ "${#c_hex_g}" -eq 1 ] && c_hex_g="0${c_hex_g}"
 			[ "${#c_hex_b}" -eq 1 ] && c_hex_b="0${c_hex_b}"
@@ -66,19 +66,20 @@ gencolors() {
 	done
 
 	for i in $colors; do
-		echo "color$i: $(eval "echo \$color${i}");"
+		echo "// color$i: original"
+		echo "color$i: $(eval "echo \"\$color${i}\"");"
 
-		echo "// Lighter and darker variants of the color."
+		echo "// color$i: lighter and darker variants"
 		for division in $divisions; do
-			echo "colorLighter${i}_${division}: $(eval "echo \$color${i}_lighter_${division}");"
-			echo "colorDarker${i}_${division}: $(eval "echo \$color${i}_darker_${division}");"
+			echo "colorLighter${i}_${division}: $(eval "echo \"\$color${i}_lighter_${division}\"");"
+			echo "colorDarker${i}_${division}: $(eval "echo \"\$color${i}_darker_${division}\"");"
 		done
 
-		echo "// Alpha colors."
+		echo "// color$i: alpha variants"
 		for alpha in $alphas; do
-			echo "colorAlpha${i}_${alpha}: $(eval "echo \${color${i}}${alpha}");"
+			echo "colorAlpha${i}_${alpha}: $(eval "echo \"\${color${i}}${alpha}\"");"
 		done
-		echo ""
+		printf "\\n"
 	done
 }
 
