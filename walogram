@@ -21,9 +21,7 @@ error() {
 check() {
 	if command -v magick >/dev/null 2>&1; then
 		convert() { magick convert "$@"; }
-	elif command -v convert >/dev/null 2>&1; then
-		convert() { command convert "$@"; }
-	else
+	elif ! command -v convert >/dev/null 2>&1; then
 		error "ImageMagick's 'convert' is required"
 	fi
 
@@ -45,12 +43,7 @@ prepare() {
 	# mkdir -p "$pre"
 
 	if [ "$bg_mode" = "background" ]; then
-		if [ "$bg" = "wal" ]; then
-			read -r bg_path <"${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
-		else
-			bg_path="$bg"
-		fi
-		convert ${blur:+-blur 0x16} -resize 1920x1080 "$bg_path" "$pre/$background_name"
+		convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$pre/$background_name"
 	else # bg_mode == tiled
 		convert -size 256x256 "xc:${background_color:-$color0}" "$pre/$background_name"
 	fi
@@ -124,16 +117,16 @@ create_palette() {
 	printf '%s' "$const" >>"$pre/colors.tdesktop-theme"
 
 	cd "$pre" || exit 1
-	zip -q "$mode.tdesktop-theme" colors.tdesktop-theme "$background_name"
+	zip -q wal.tdesktop-theme colors.tdesktop-theme "$background_name"
 
-	cp -f "$mode.tdesktop-theme" "$dest"
+	cp -f colors.tdesktop-theme "$dest"
+	cp -f wal.tdesktop-theme "$dest"
 }
 
 main() {
-	# default values
-	mode="wal"
 	bg_mode="background"
-	bg="wal"
+	theme="${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
+	read -r wal <"${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
 
 	while getopts ":vhi:f:b:Bctw" opt; do
 		case "$opt" in
@@ -145,20 +138,12 @@ main() {
 			man walogram || error "could not open man page"
 			exit 0
 			;;
-		i)
-			[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
-			bg="$OPTARG"
-			;;
-		f)
-			[ ! -f "$OPTARG" ] && error "palette file '$OPTARG' could not be found"
-			mode="palette"
-			palette_file=$OPTARG
-			;;
+		i) wal="$OPTARG" ;;
+		f) theme="$OPTARG" ;;
 		b)
 			printf "%s" "$OPTARG" | grep -E '^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$' || error "not a valid color code: $OPTARG"
 			background_color="$OPTARG"
 			bg_mode="tiled"
-			background_name="background.jpg"
 			;;
 		B)
 			[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
@@ -178,14 +163,14 @@ main() {
 		esac
 	done
 
-	background_name="${background_name:-$bg_mode.jpg}"
+	[ ! -f "$theme" ] && error "theme not found: $theme"
+	[ ! -f "$wal" ] && error "background image not found: $wal"
+	# background_name="$bg_mode.jpg" # does not work due to telegram bug
+	background_name="background.jpg"
 
+	msg "loading theme: $theme"
 	# shellcheck source=/dev/null
-	if [ "$mode" = "wal" ]; then
-		. "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
-	else
-		. "$palette_file"
-	fi
+	. "$theme" >/dev/null 2>&1
 
 	# ensure all 16 colors are set
 	for i in 0 1 2 3 4 5 6 7; do
@@ -200,6 +185,7 @@ main() {
 
 	check && prepare && create_palette && msg "palette generated succesfully"
 }
+
 trap 'echo; exit' INT
 main "$@"
 
