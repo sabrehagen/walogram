@@ -18,73 +18,6 @@ error() {
 	exit 1
 }
 
-# default values
-mode="wal"
-bg_mode="background"
-bg="wal"
-
-while getopts ":vhi:f:b:Bctw" opt; do
-	case "$opt" in
-	v)
-		printf "walogram-VERSION\\n"
-		exit 0
-		;;
-	h)
-		man walogram || error "could not open man page"
-		exit 0
-		;;
-	i)
-		[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
-		bg="$OPTARG"
-		;;
-	f)
-		[ ! -f "$OPTARG" ] && error "palette file '$OPTARG' could not be found"
-		mode="palette"
-		palette_file=$OPTARG
-		;;
-	b)
-		printf "%s" "$OPTARG" | grep -E '^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$' || error "not a valid color code: $OPTARG"
-		background_color="$OPTARG"
-		bg_mode="tiled"
-		background_name="background.jpg"
-		;;
-	B)
-		[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
-		blur="true"
-		;;
-	c)
-		rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
-		msg "cleared cache"
-		;;
-	t) bg_mode="tiled" ;;
-	w)
-		[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
-		mode='wal'
-		;;
-	:) error "'-$OPTARG' requires argument" ;;
-	\?) error "invalid option: '-$OPTARG'" ;;
-	esac
-done
-
-background_name="${background_name:-$bg_mode.jpg}"
-
-# shellcheck source=/dev/null
-if [ "$mode" = "wal" ]; then
-	. "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
-else
-	. "$palette_file"
-fi
-
-# Make sure all 16 colors are set
-[ -z "$color8" ] && color8="$color0"
-[ -z "$color9" ] && color9="$color1"
-[ -z "$color10" ] && color10="$color2"
-[ -z "$color11" ] && color11="$color3"
-[ -z "$color12" ] && color12="$color4"
-[ -z "$color13" ] && color13="$color5"
-[ -z "$color14" ] && color14="$color6"
-[ -z "$color15" ] && color15="$color7"
-
 check() {
 	if command -v magick >/dev/null 2>&1; then
 		convert() { magick convert "$@"; }
@@ -197,8 +130,77 @@ create_palette() {
 }
 
 main() {
+	# default values
+	mode="wal"
+	bg_mode="background"
+	bg="wal"
+
+	while getopts ":vhi:f:b:Bctw" opt; do
+		case "$opt" in
+		v)
+			printf "walogram-VERSION\\n"
+			exit 0
+			;;
+		h)
+			man walogram || error "could not open man page"
+			exit 0
+			;;
+		i)
+			[ ! -f "$OPTARG" ] && error "background file '$OPTARG' could not be found"
+			bg="$OPTARG"
+			;;
+		f)
+			[ ! -f "$OPTARG" ] && error "palette file '$OPTARG' could not be found"
+			mode="palette"
+			palette_file=$OPTARG
+			;;
+		b)
+			printf "%s" "$OPTARG" | grep -E '^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$' || error "not a valid color code: $OPTARG"
+			background_color="$OPTARG"
+			bg_mode="tiled"
+			background_name="background.jpg"
+			;;
+		B)
+			[ -n "$blur" ] && error "'-$OPT' does not support being passed multiple times"
+			blur="true"
+			;;
+		c)
+			rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
+			msg "cleared cache"
+			;;
+		t) bg_mode="tiled" ;;
+		w)
+			[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
+			mode='wal'
+			;;
+		:) error "'-$OPTARG' requires argument" ;;
+		\?) error "invalid option: '-$OPTARG'" ;;
+		esac
+	done
+
+	background_name="${background_name:-$bg_mode.jpg}"
+
+	# shellcheck source=/dev/null
+	if [ "$mode" = "wal" ]; then
+		. "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
+	else
+		. "$palette_file"
+	fi
+
+	# ensure all 16 colors are set
+	for i in 0 1 2 3 4 5 6 7; do
+		normal="color$i"
+		bright="color$((i + 8))"
+		[ -z "$(eval "echo \"\$$normal\"")" ] && error "$normal value is missing"
+		[ -z "$(eval "echo \"\$$bright\"")" ] && {
+			msg "using $normal value for $bright"
+			eval "$bright=\$$normal"
+		}
+	done
+
 	check && prepare && create_palette && msg "palette generated succesfully"
 }
-main
+trap 'echo; exit' INT
+main "$@"
 
 # vim: ts=4 sw=4 noet ft=sh
