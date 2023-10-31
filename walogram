@@ -14,11 +14,11 @@ themename="wal.tdesktop-theme"
 constants="/usr/local/share/walogram/constants.tdesktop-theme"
 
 msg() {
-	printf "[1;31m ::[0m %s\\n" "$@"
+	printf "[1;34m ::[0m %s\\n" "$@"
 }
 
 error() {
-	msg "$@" >&2
+	printf "[1;31m ::[0m %s\\n" "$@" >&2
 	exit 1
 }
 
