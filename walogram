@@ -136,10 +136,6 @@ main() {
 			msg "cleared cache"
 			;;
 		t) walmode="tiled" ;;
-		w)
-			[ "$mode" = "palette" ] && error "cannot use wal and palette colors together"
-			mode='wal'
-			;;
 		:) error "'-$OPTARG' requires argument" ;;
 		\?) error "invalid option: '-$OPTARG'" ;;
 		esac
