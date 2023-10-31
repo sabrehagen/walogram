@@ -91,17 +91,18 @@ gentheme() {
 	gencolors | cat - "$constants" >"$tempdir/colors.tdesktop-theme"
 
 	if command -v zip >/dev/null 2>&1; then
-		if [ "$walmode" = "background" ] || [ "$walmode" = "tiled" ]; then
+		if [ "$walmode" = "solid" ]; then
+			# $background is set by wal in colors.sh template
+			convert -size 256x256 "xc:${bgcolor:-${background:-$color0}}" "$tempdir/$walname"
+		else
 			convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname"
-		else # if $walmode == tiled
-			# $background is set by wal with fallback to $color0
-			convert -size 256x256 "xc:${background_color:-$background}" "$tempdir/$walname"
 		fi
 		# -FS: syncing files in an existing archive is faster
 		zip -jq -FS "$cachedir/$themename" "$tempdir"/*
 	else
 		msg "'zip' not found. creating theme without background image"
 		cp -f "$tempdir/colors.tdesktop-theme" "$cachedir/$themename"
+		cp -f "$tempdir/$walname" "$cachedir/$walname"
 	fi
 }
 
@@ -110,7 +111,7 @@ main() {
 	theme="${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
 	read -r wal <"${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
 
-	while getopts ":vhi:f:b:Bctw" opt; do
+	while getopts ":vhi:f:b:Bcs" opt; do
 		case "$opt" in
 		v)
 			printf "walogram-VERSION\\n"
@@ -123,9 +124,9 @@ main() {
 		i) wal="$OPTARG" ;;
 		f) theme="$OPTARG" ;;
 		b)
-			printf "%s" "$OPTARG" | grep -E '^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$' || error "not a valid color code: $OPTARG"
-			background_color="$OPTARG"
-			walmode="tiled"
+			printf "%s" "$OPTARG" | grep -Eq "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$" || error "not a valid color code: $OPTARG"
+			bgcolor="$OPTARG"
+			walmode="solid"
 			;;
 		B)
 			[ -n "$blur" ] && error "'-$opt' does not support being passed multiple times"
@@ -135,7 +136,7 @@ main() {
 			rm -f "$cachedir"/*
 			msg "cleared cache"
 			;;
-		t) walmode="tiled" ;;
+		s) walmode="solid" ;;
 		:) error "'-$OPTARG' requires argument" ;;
 		\?) error "invalid option: '-$OPTARG'" ;;
 		esac
