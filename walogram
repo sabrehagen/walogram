@@ -7,8 +7,6 @@
 # rewritten by Zubarev Grigoriy <thirtysix@thirtysix.pw> in 2023
 # this program is provided free of charge and without warranty
 
-# shellcheck disable=SC2154
-
 cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
 themename="wal.tdesktop-theme"
 constants="/usr/local/share/walogram/constants.tdesktop-theme"
@@ -84,7 +82,7 @@ gencolors() {
 }
 
 gentheme() {
-	walname="background.jpg" # walname="$walmode.jpg" does not work due to telegram bug
+	walname="background.jpg"
 	tempdir="$(mktemp -d)"
 	trap 'rm -rf "$tempdir"; exit 0' INT TERM EXIT
 
@@ -95,14 +93,16 @@ gentheme() {
 			# $background is set by wal in colors.sh template
 			convert -size 256x256 "xc:${bgcolor:-${background:-$color0}}" "$tempdir/$walname"
 		else
-			convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname"
+			case "$(file -b --mime-type "$wal")" in
+			image/*) convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname" ;;
+			*) error "not an image: $wal" ;;
+			esac
 		fi
-		# -FS: syncing files in an existing archive is faster
+		# syncing files (with '-FS') in an existing archive is faster than creating new
 		zip -jq -FS "$cachedir/$themename" "$tempdir"/*
 	else
-		msg "'zip' not found. creating theme without background image"
+		msg "'zip' not found. theme generated without background image"
 		cp -f "$tempdir/colors.tdesktop-theme" "$cachedir/$themename"
-		cp -f "$tempdir/$walname" "$cachedir/$walname"
 	fi
 }
 
@@ -121,21 +121,15 @@ main() {
 			man walogram || error "could not open man page"
 			exit 0
 			;;
-		i) wal="$OPTARG" ;;
-		f) theme="$OPTARG" ;;
 		b)
 			printf "%s" "$OPTARG" | grep -Eq "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$" || error "not a valid color code: $OPTARG"
 			bgcolor="$OPTARG"
 			walmode="solid"
 			;;
-		B)
-			[ -n "$blur" ] && error "'-$opt' does not support being passed multiple times"
-			blur="true"
-			;;
-		c)
-			rm -f "$cachedir"/*
-			msg "cleared cache"
-			;;
+		i) wal="$OPTARG" ;;
+		f) theme="$OPTARG" ;;
+		B) blur="true" ;;
+		c) rm -f "$cachedir"/* && msg "cache cleared" ;;
 		s) walmode="solid" ;;
 		:) error "'-$OPTARG' requires argument" ;;
 		\?) error "invalid option: '-$OPTARG'" ;;
@@ -145,9 +139,9 @@ main() {
 	[ ! -f "$theme" ] && error "theme not found: $theme"
 	[ ! -f "$wal" ] && error "background image not found: $wal"
 
-	msg "loading theme: $theme"
 	# shellcheck source=/dev/null
 	. "$theme" >/dev/null 2>&1
+	msg "colors loaded: $theme"
 
 	# ensure all 16 colors are set
 	for i in 0 1 2 3 4 5 6 7; do
@@ -155,12 +149,12 @@ main() {
 		bright="color$((i + 8))"
 		[ -z "$(eval "echo \"\$$normal\"")" ] && error "$normal value is missing"
 		[ -z "$(eval "echo \"\$$bright\"")" ] && {
-			msg "using $normal value for $bright"
+			msg "$normal value used for $bright, because it is unset"
 			eval "$bright=\$$normal"
 		}
 	done
 
-	gentheme && msg "palette generated succesfully"
+	gentheme && msg "theme generated: $themename"
 }
 
 [ ! -f "$constants" ] && error "constants file not found: $constants"
@@ -171,7 +165,7 @@ mkdir -p "$cachedir" || error "unable to create cache directory: $cachedir"
 if command -v magick >/dev/null 2>&1; then
 	convert() { magick convert "$@"; }
 elif ! command -v convert >/dev/null 2>&1; then
-	error "ImageMagick's 'convert' is required"
+	error "'convert' from ImageMagick not found"
 fi
 
 main "$@"
