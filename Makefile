@@ -6,12 +6,14 @@ MANPREFIX ?= ${PREFIX}/share/man
 
 install:
 	mkdir -p ${DESTDIR}${PREFIX}/bin
-	sed "s/VERSION/${VERSION}/g" < walogram > ${DESTDIR}${PREFIX}/bin/walogram
+	sed -e "s/VERSION/${VERSION}/g" -e "s:/usr/local:${PREFIX}:g" < walogram > ${DESTDIR}${PREFIX}/bin/walogram
 	chmod 755 ${DESTDIR}${PREFIX}/bin/walogram
 	mkdir -p ${DESTDIR}${MANPREFIX}/man1
 	sed "s/VERSION/${VERSION}/g" < walogram.1 > ${DESTDIR}${MANPREFIX}/man1/walogram.1
 	chmod 644 ${DESTDIR}${MANPREFIX}/man1/walogram.1
-	install -Dm644 constants.tdesktop-theme ${DESTDIR}${PREFIX}/share/walogram/constants.tdesktop-theme
+	mkdir -p ${DESTDIR}${PREFIX}/share/walogram
+	cp -f constants.tdesktop-theme ${DESTDIR}${PREFIX}/share/walogram/constants.tdesktop-theme
+	chmod 644 ${DESTDIR}${PREFIX}/share/walogram/constants.tdesktop-theme
 
 uninstall:
 	rm -f ${DESTDIR}${PREFIX}/bin/walogram ${DESTDIR}${MANPREFIX}/man1/walogram.1
