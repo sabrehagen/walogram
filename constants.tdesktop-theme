@@ -16,7 +16,7 @@ windowFg: color7;                                            // colore fg testo 
 windowBgOver: colorDarker8_30;                              // colore bg opzioni menu sinistra e menu tasto destro con cursore sopra
 windowBgRipple: color1;                                      // colore bg opzioni menu sinistra e menu tasto destro con click premuto
 windowFgOver: color15;                                        // colore fg opzioni menu tasto destra con cursore sopra
-windowSubTextFg: colorDarker7_40;                            // testo in basso a sinistra nel menu sinistra + testo messo in meno risalto nel menu opzioni
+windowSubTextFg: colorDarker7_20;                            // testo in basso a sinistra nel menu sinistra + testo messo in meno risalto nel menu opzioni
 windowSubTextFgOver: color7;                                 // [UNTESTED]: in teoria come all'opzione sopra ma con cursore sopra
 windowBoldFg: colorLighter7_20;                              // colore testo in grassetto, che si trova nelle opzioni del menu sinstra, titoli menu opzioni e titoli descrizioni gruppo
 windowBoldFgOver: colorLighter7_40;                          // uguale a sopra ma con il cursore sopra, ad esempio nelle opzioni del menu sinistra
