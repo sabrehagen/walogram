@@ -360,9 +360,9 @@ msgInReplyBarSelColor: colorLighter7_40;                     // inbox colore tes
 msgOutReplyBarColor: color10;                                 // outbox colore testo tipo inoltrato da ecc.... non selezionato
 msgOutReplyBarSelColor: colorLighter7_40;                     // outbox colore testo tipo inoltrato da ecc.... selezionato
 msgImgReplyBarColor: msgServiceFg;                           // [UNTESTED]: colore testo inoltrato qunado si tratta di immagini
-msgInMonoFg: color7;                                         // inbox mex monospace non selezionato
+msgInMonoFg: colorLighter3_20;                               // inbox mex monospace non selezionato
 msgInMonoFgSelected: colorLighter7_40;                       // inbox mex monospace selezionato
-msgOutMonoFg: color7;                                        // outbox mex monospace non selezionato
+msgOutMonoFg: colorLighter3_20;                              // outbox mex monospace non selezionato
 msgOutMonoFgSelected: colorLighter7_40;                      // outbox mex monospace selezionato
 msgDateImgFg: msgServiceFg;                                  // mex media fg bolla ore invio
 msgDateImgBg: colorAlpha0_55;                                // mex media bg bolla ore invio
