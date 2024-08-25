@@ -144,6 +144,7 @@ main() {
 	[ ! -f "$theme" ] && error "theme not found: $theme"
 	[ ! -f "$walfile" ] && [ -z "$wal" ] && error "wallpaper path file not found: $walfile" "run \`wal\` to generate it or pass custom wallpaper path with \`-i\`"
 	[ ! -f "$wal" ] && error "background image not found: $wal"
+	wal="$(readlink -f "$wal")"
 
 	# shellcheck source=/dev/null
 	. "$theme" >/dev/null 2>&1
