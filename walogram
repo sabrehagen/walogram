@@ -94,7 +94,7 @@ gentheme() {
 			convert -size 256x256 "xc:${bgcolor:-${background:-$color0}}" "$tempdir/$walname" 2>/dev/null
 		else
 			case "$(file -b --mime-type "$wal")" in
-			image/*) convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname" 2>/dev/null ;;
+			image/*) convert -resize 1920x1080 ${blur:+-blur 0x16} "$wal" "$tempdir/$walname" 2>/dev/null ;;
 			*) error "not an image: $wal" ;;
 			esac
 		fi
