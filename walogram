@@ -91,15 +91,19 @@ gentheme() {
 	if command -v zip >/dev/null 2>&1; then
 		if [ "$walmode" = "solid" ]; then
 			# $background is set by wal in colors.sh template
-			convert -size 256x256 "xc:${bgcolor:-${background:-$color0}}" "$tempdir/$walname"
+			convert -size 256x256 "xc:${bgcolor:-${background:-$color0}}" "$tempdir/$walname" 2>/dev/null
 		else
 			case "$(file -b --mime-type "$wal")" in
-			image/*) convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname" ;;
+			image/*) convert ${blur:+-blur 0x16} -resize 1920x1080 "$wal" "$tempdir/$walname" 2>/dev/null ;;
 			*) error "not an image: $wal" ;;
 			esac
 		fi
 		# syncing files (with '-FS') in an existing archive is faster than creating new
-		zip -jq -FS "$cachedir/$themename" "$tempdir"/*
+		zip -j -FS "$cachedir/$themename" "$tempdir"/* >/dev/null 2>&1 || {
+			# create clean zip in case syncing failed
+			rm -f "$cachedir/$themename"
+			zip -jq "$cachedir/$themename" "$tempdir"/* >/dev/null 2>&1
+		}
 	else
 		msg "'zip' not found. theme generated without background image"
 		cp -f "$tempdir/colors.tdesktop-theme" "$cachedir/$themename"
