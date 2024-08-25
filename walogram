@@ -110,10 +110,7 @@ main() {
 	walmode="background"
 	theme="${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
 	walfile="${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
-	[ ! -f "$walfile" ] &&
-		error "wallpaper path file not found: $walfile\nyou can pass custom wallpaper path with \`-i\`"
-	read -r wal <"$walfile"
-	unset walfile
+	[ -f "$walfile" ] && read -r wal <"$walfile"
 
 	while getopts ":vhi:f:b:Bcs" opt; do
 		case "$opt" in
@@ -141,6 +138,7 @@ main() {
 	done
 
 	[ ! -f "$theme" ] && error "theme not found: $theme"
+	[ ! -f "$walfile" ] && [ -z "$wal" ] && error "wallpaper path file not found: $walfile" "run \`wal\` to generate it or pass custom wallpaper path with \`-i\`"
 	[ ! -f "$wal" ] && error "background image not found: $wal"
 
 	# shellcheck source=/dev/null
