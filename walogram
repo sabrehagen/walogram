@@ -100,9 +100,11 @@ gentheme() {
 		fi
 		# syncing files (with '-FS') in an existing archive is faster than creating new
 		zip -j -FS "$cachedir/$themename" "$tempdir"/* >/dev/null 2>&1 || {
-			# create clean zip in case syncing failed
-			rm -f "$cachedir/$themename"
-			zip -jq "$cachedir/$themename" "$tempdir"/* >/dev/null 2>&1
+			# sync failed — build a fresh archive via temp+rename so the inode at
+			# $cachedir/$themename is replaced atomically, preserving any inotify
+			# file-watcher Telegram has on that path (Qt re-watches on IN_MOVED_TO)
+			zip -jq "$cachedir/$themename.new" "$tempdir"/* >/dev/null 2>&1 &&
+				mv -f "$cachedir/$themename.new" "$cachedir/$themename"
 		}
 	else
 		msg "'zip' not found. theme generated without background image"
