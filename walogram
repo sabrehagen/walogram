@@ -7,9 +7,9 @@
 # rewritten by Zubarev Grigoriy <thirtysix@thirtysix.pw> in 2023
 # this program is provided free of charge and without warranty
 
-cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/walogram"
+cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
 themename="wal.tdesktop-theme"
-constants="/usr/local/share/walogram/constants.tdesktop-theme"
+constants="/opt/walogram/constants.tdesktop-theme"
 
 msg() {
 	printf "[1;34m ::[0m %s\\n" "$@"
@@ -113,12 +113,12 @@ gentheme() {
 }
 
 main() {
-	walmode="background"
+	walmode="solid"
 	theme="${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.sh"
 	walfile="${XDG_CACHE_HOME:-$HOME/.cache}/wal/wal"
 	[ -f "$walfile" ] && read -r wal <"$walfile"
 
-	while getopts ":vhi:f:b:Bcs" opt; do
+	while getopts ":vhi:f:b:BcsW" opt; do
 		case "$opt" in
 		v)
 			printf "walogram-VERSION\\n"
@@ -138,15 +138,18 @@ main() {
 		B) blur="true" ;;
 		c) rm -f "$cachedir"/* && msg "cache cleared" ;;
 		s) walmode="solid" ;;
+		W) walmode="background" ;;
 		:) error "'-$OPTARG' requires argument" ;;
 		\?) error "invalid option: '-$OPTARG'" ;;
 		esac
 	done
 
 	[ ! -f "$theme" ] && error "theme not found: $theme"
-	[ ! -f "$walfile" ] && [ -z "$wal" ] && error "wallpaper path file not found: $walfile" "run \`wal\` to generate it or pass custom wallpaper path with \`-i\`"
-	[ ! -f "$wal" ] && error "background image not found: $wal"
-	wal="$(readlink -f "$wal")"
+	if [ "$walmode" != "solid" ]; then
+		[ ! -f "$walfile" ] && [ -z "$wal" ] && error "wallpaper path file not found: $walfile" "run \`wal\` to generate it or pass custom wallpaper path with \`-i\`"
+		[ ! -f "$wal" ] && error "background image not found: $wal"
+		wal="$(readlink -f "$wal")"
+	fi
 
 	# shellcheck source=/dev/null
 	. "$theme" >/dev/null 2>&1

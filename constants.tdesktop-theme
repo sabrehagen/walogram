@@ -334,9 +334,9 @@ historyScrollBg: colorAlpha7_44;                             // bg barra normale
 historyScrollBgOver: colorAlpha7_66;                         // bg barra con cursore sopra
 
 // Msg
-msgInBg: colorDarker7_70;                                             // inbox mex bg non selezionato
+msgInBg: colorLighter0_30;                                             // inbox mex bg non selezionato
 msgInBgSelected: color2;                                     // inbox mex bg selezionato
-msgOutBg: colorDarker8_60;                                            // outbox mex bg non selezionato
+msgOutBg: color8;                                            // outbox mex bg non selezionato
 msgOutBgSelected: color2;                                    // outbox mex bg selezionato
 msgSelectOverlay: colorAlpha2_44;                            // overlay sopra il mex selezionato
 msgStickerOverlay: colorAlpha2_77;                           // overlay sopra lo sticker selezionato
@@ -348,9 +348,9 @@ msgInShadow: colorAlpha0_00;                                 // inbox ombre mex 
 msgInShadowSelected: colorAlpha2_00;                         // inbox ombra mex selezionato
 msgOutShadow: colorAlpha0_00;                                // outbox ombra mex non selezionato
 msgOutShadowSelected: colorAlpha2_00;                        // outbox ombra mex selezionato
-msgInDateFg: colorDarker7_40;                                // inbox ore invio mex non selezionato
+msgInDateFg: colorDarker7_20;                                // inbox ore invio mex non selezionato
 msgInDateFgSelected: colorLighter7_40;                       // inbox ore invio mex selezionato
-msgOutDateFg: colorDarker7_40;                               // outbox ore invo mex non selezionato
+msgOutDateFg: colorLighter0_60;                               // outbox ore invo mex non selezionato
 msgOutDateFgSelected: colorLighter7_40;                      // outbox ore invio mex selezionato
 msgServiceFg: windowFgActive;                                // fg mex di servizio (tipo data mex, titolo del gruppo cambiato e così via)
 msgServiceBg: color0;                                        // bg mex di servizio non selezionato
