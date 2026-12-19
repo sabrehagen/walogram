@@ -1,7 +1,11 @@
-# Gargabe
+# Generated themes
 background.*
 tiled.*
 wal.tdesktop-palette
 wal.tdesktop-theme
 colors.tdesktop-palette
 colors.tdesktop-theme
+
+# Python
+__pycache__/
+*.pyc
