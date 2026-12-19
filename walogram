@@ -560,12 +560,12 @@ def derive_quill_theme(
     )
 
     # Keep surface/border chroma anchored to bg's native saturation, and keep text
-    # very close to wal's native foreground with just a gentle kiss of palette hue.
+    # close to wal's native foreground with just a gentle kiss of palette hue.
     surf_chroma_base = max(0.008, min(0.055, bg_C * 0.92 if bg_C >= 0.015 else acc_C * 0.14)) * tint
     border_chroma = max(0.014, min(0.065, max(bg_C * 0.95, acc_C * 0.18))) * tint
-    text_chroma_bright = min(0.014, max(fg_C, acc_C * 0.08)) * tint
-    text_chroma_primary = min(0.018, max(fg_C, acc_C * 0.11)) * tint
-    text_chroma_sub = min(0.028, max(fg_C * 1.4, acc_C * 0.16)) * tint
+    text_chroma_bright = min(0.010, max(fg_C, acc_C * 0.06)) * tint
+    text_chroma_primary = min(0.012, max(fg_C, acc_C * 0.075)) * tint
+    text_chroma_sub = min(0.026, max(fg_C * 1.4, acc_C * 0.15)) * tint
 
     analogous = acc_C >= 0.03 and hue_distance(surface_hue, acc_h) <= 90.0
 
@@ -612,74 +612,8 @@ def derive_quill_theme(
     link_fg = _pick_link_accent(wal, accent, window_bg, is_dark)
     attention_fg, error_fg = _pick_danger(wal, accent, window_bg, is_dark)
 
-    # --- 3. Soft Native-Anchored Text Hierarchy ---
-    # Keep text close to wal's native foreground (avoid harsh pure-white glare in
-    # bubbles) while keeping headings, body text, and secondary labels clearly legible.
-    if is_dark:
-        bold_fg = ensure_contrast(
-            oklch_to_rgb(0.89, text_chroma_bright, text_hue), window_bg, 8.5, prefer_lighter=True
-        )
-        bold_fg = ensure_contrast(bold_fg, hover_bg, 6.5, prefer_lighter=True)
-
-        primary_fg = ensure_contrast(
-            oklch_to_rgb(min(0.83, max(0.79, fg_L)), text_chroma_primary, text_hue),
-            window_bg,
-            7.5,
-            prefer_lighter=True,
-        )
-        primary_fg = ensure_contrast(primary_fg, hover_bg, 5.5, prefer_lighter=True)
-
-        # Secondary text / timestamps / reaction borders: sit right above Quill's
-        # 4.5:1 WCAG AA floor so Quill keeps the exact muted hue without brightening it.
-        sub_fg = tune_to_contrast(text_hue, text_chroma_sub, window_bg, 4.7, go_light=True)
-        sub_fg = ensure_contrast(sub_fg, panel_bg, 4.2, prefer_lighter=True)
-
-        # Placeholders / faint labels: quieter than secondary text, still readable in inputs
-        placeholder_fg = tune_to_contrast(ui_hue, text_chroma_sub * 0.85, window_bg, 3.6, go_light=True)
-        placeholder_fg = ensure_contrast(placeholder_fg, panel_bg, 3.2, prefer_lighter=True)
-    else:
-        bold_fg = ensure_contrast(
-            oklch_to_rgb(0.18, text_chroma_bright, text_hue), window_bg, 9.5, prefer_lighter=False
-        )
-        bold_fg = ensure_contrast(bold_fg, hover_bg, 7.5, prefer_lighter=False)
-
-        primary_fg = ensure_contrast(
-            oklch_to_rgb(min(0.28, max(0.22, fg_L)), text_chroma_primary, text_hue),
-            window_bg,
-            7.5,
-            prefer_lighter=False,
-        )
-        primary_fg = ensure_contrast(primary_fg, hover_bg, 5.5, prefer_lighter=False)
-
-        sub_fg = tune_to_contrast(text_hue, text_chroma_sub, window_bg, 4.7, go_light=False)
-        sub_fg = ensure_contrast(sub_fg, panel_bg, 4.2, prefer_lighter=False)
-
-        placeholder_fg = tune_to_contrast(ui_hue, text_chroma_sub * 0.85, window_bg, 3.6, go_light=False)
-        placeholder_fg = ensure_contrast(placeholder_fg, panel_bg, 3.2, prefer_lighter=False)
-
-    # --- 4. Subtle Theme-Harmonious Borders, Separators & Controls ---
-    # Quiet structural hairlines (~1.4:1 separator, ~1.8:1 border), NEVER glaring white.
-    if is_dark:
-        separator_fg = oklch_to_rgb(min(0.44, bg_L + 0.112), border_chroma * 0.80, ui_hue)
-        border_fg = oklch_to_rgb(min(0.50, bg_L + 0.158), border_chroma, ui_hue)
-        checkbox_fg = oklch_to_rgb(min(0.54, bg_L + 0.205), border_chroma * 1.05, ui_hue)
-        # Muted unread badge carries windowFgActive text on top: keep comfortable contrast
-        muted_badge = oklch_to_rgb(min(0.52, bg_L + 0.22), border_chroma * 1.0, ui_hue)
-        muted_badge = ensure_contrast(
-            muted_badge, on_accent, 4.5, prefer_lighter=(rgb_to_oklch(on_accent)[0] < 0.5)
-        )
-        scrollbar_rgb = oklch_to_rgb(min(0.76, bg_L + 0.45), text_chroma_sub * 0.9, ui_hue)
-    else:
-        separator_fg = oklch_to_rgb(max(0.62, bg_L - 0.100), border_chroma * 0.80, ui_hue)
-        border_fg = oklch_to_rgb(max(0.54, bg_L - 0.150), border_chroma, ui_hue)
-        checkbox_fg = oklch_to_rgb(max(0.46, bg_L - 0.210), border_chroma * 1.05, ui_hue)
-        muted_badge = oklch_to_rgb(max(0.42, bg_L - 0.24), border_chroma * 1.0, ui_hue)
-        muted_badge = ensure_contrast(
-            muted_badge, on_accent, 4.5, prefer_lighter=(rgb_to_oklch(on_accent)[0] < 0.5)
-        )
-        scrollbar_rgb = oklch_to_rgb(max(0.28, bg_L - 0.42), text_chroma_sub * 0.9, ui_hue)
-
-    # --- 5. Message Bubbles ---
+    # --- 3. Message Bubbles ---
+    # Derived before text so message body contrast can be verified directly against bubbles.
     if is_dark:
         msg_in_bg = surface(0.095, chroma_scale=1.18, hue_to_accent=0.14)
         # Outgoing bubble: rich accent-infused dark fill; Quill picks white text
@@ -702,6 +636,84 @@ def derive_quill_theme(
                 oL += 0.02
                 msg_out_bg = oklch_to_rgb(oL, min(oC, 0.09), oh)
         msg_out_service_fg = ensure_contrast(link_fg, msg_out_bg, 4.8, prefer_lighter=False)
+
+    # --- 4. Native-Anchored Text Hierarchy (Bubble-Compensated) ---
+    # Message text sits on elevated bubbles (msgInBg/msgOutBg) rather than raw
+    # windowBg, so lift windowFg slightly above wal.foreground to restore crisp
+    # terminal-equivalent contrast while staying comfortably softer than pure white.
+    if is_dark:
+        primary_target_L = min(0.91, max(0.885, fg_L + 0.075))
+        primary_fg = ensure_contrast(
+            oklch_to_rgb(primary_target_L, text_chroma_primary, text_hue),
+            window_bg,
+            8.5,
+            prefer_lighter=True,
+        )
+        primary_fg = ensure_contrast(primary_fg, hover_bg, 6.5, prefer_lighter=True)
+        primary_fg = ensure_contrast(primary_fg, msg_in_bg, 5.5, prefer_lighter=True)
+        primary_fg = ensure_contrast(primary_fg, msg_out_bg, 4.8, prefer_lighter=True)
+
+        primary_L = rgb_to_oklch(primary_fg)[0]
+        bold_target_L = max(0.935, min(0.97, primary_L + 0.045))
+        bold_fg = ensure_contrast(
+            oklch_to_rgb(bold_target_L, text_chroma_bright, text_hue),
+            window_bg,
+            10.0,
+            prefer_lighter=True,
+        )
+        bold_fg = ensure_contrast(bold_fg, hover_bg, 7.5, prefer_lighter=True)
+
+        # Secondary text / timestamps / reaction borders: sit comfortably above Quill's
+        # 4.5:1 WCAG AA floor so Quill keeps the exact muted hue without brightening it.
+        sub_fg = tune_to_contrast(text_hue, text_chroma_sub, window_bg, 5.1, go_light=True)
+        sub_fg = ensure_contrast(sub_fg, panel_bg, 4.5, prefer_lighter=True)
+
+        # Placeholders / faint labels: quieter than secondary text, still readable in inputs
+        placeholder_fg = tune_to_contrast(ui_hue, text_chroma_sub * 0.85, window_bg, 3.6, go_light=True)
+        placeholder_fg = ensure_contrast(placeholder_fg, panel_bg, 3.2, prefer_lighter=True)
+    else:
+        primary_fg = ensure_contrast(
+            oklch_to_rgb(min(0.28, max(0.22, fg_L)), text_chroma_primary, text_hue),
+            window_bg,
+            7.5,
+            prefer_lighter=False,
+        )
+        primary_fg = ensure_contrast(primary_fg, hover_bg, 5.5, prefer_lighter=False)
+        primary_fg = ensure_contrast(primary_fg, msg_in_bg, 7.5, prefer_lighter=False)
+        primary_fg = ensure_contrast(primary_fg, msg_out_bg, 5.5, prefer_lighter=False)
+
+        bold_fg = ensure_contrast(
+            oklch_to_rgb(0.18, text_chroma_bright, text_hue), window_bg, 9.5, prefer_lighter=False
+        )
+        bold_fg = ensure_contrast(bold_fg, hover_bg, 7.5, prefer_lighter=False)
+
+        sub_fg = tune_to_contrast(text_hue, text_chroma_sub, window_bg, 5.1, go_light=False)
+        sub_fg = ensure_contrast(sub_fg, panel_bg, 4.5, prefer_lighter=False)
+
+        placeholder_fg = tune_to_contrast(ui_hue, text_chroma_sub * 0.85, window_bg, 3.6, go_light=False)
+        placeholder_fg = ensure_contrast(placeholder_fg, panel_bg, 3.2, prefer_lighter=False)
+
+    # --- 5. Subtle Theme-Harmonious Borders, Separators & Controls ---
+    # Quiet structural hairlines (~1.4:1 separator, ~1.8:1 border), NEVER glaring white.
+    if is_dark:
+        separator_fg = oklch_to_rgb(min(0.44, bg_L + 0.112), border_chroma * 0.80, ui_hue)
+        border_fg = oklch_to_rgb(min(0.50, bg_L + 0.158), border_chroma, ui_hue)
+        checkbox_fg = oklch_to_rgb(min(0.54, bg_L + 0.205), border_chroma * 1.05, ui_hue)
+        # Muted unread badge carries windowFgActive text on top: keep comfortable contrast
+        muted_badge = oklch_to_rgb(min(0.52, bg_L + 0.22), border_chroma * 1.0, ui_hue)
+        muted_badge = ensure_contrast(
+            muted_badge, on_accent, 4.5, prefer_lighter=(rgb_to_oklch(on_accent)[0] < 0.5)
+        )
+        scrollbar_rgb = oklch_to_rgb(min(0.76, bg_L + 0.45), text_chroma_sub * 0.9, ui_hue)
+    else:
+        separator_fg = oklch_to_rgb(max(0.62, bg_L - 0.100), border_chroma * 0.80, ui_hue)
+        border_fg = oklch_to_rgb(max(0.54, bg_L - 0.150), border_chroma, ui_hue)
+        checkbox_fg = oklch_to_rgb(max(0.46, bg_L - 0.210), border_chroma * 1.05, ui_hue)
+        muted_badge = oklch_to_rgb(max(0.42, bg_L - 0.24), border_chroma * 1.0, ui_hue)
+        muted_badge = ensure_contrast(
+            muted_badge, on_accent, 4.5, prefer_lighter=(rgb_to_oklch(on_accent)[0] < 0.5)
+        )
+        scrollbar_rgb = oklch_to_rgb(max(0.28, bg_L - 0.42), text_chroma_sub * 0.9, ui_hue)
 
     palette_map: Dict[str, Tuple[RGB, Optional[int]]] = {
         "windowBg": (window_bg, None),
@@ -833,6 +845,7 @@ def print_preview(theme: QuillTheme) -> None:
     win_bg = theme.colors["windowBg"][0]
     active_bg = theme.colors["windowBgActive"][0]
     btn_bg = theme.colors["activeButtonBg"][0]
+    msg_in = theme.colors["msgInBg"][0]
     msg_out = theme.colors["msgOutBg"][0]
     mode = "dark" if theme.is_dark else "light"
     print(f"Quill theme ({mode}):")
@@ -844,7 +857,13 @@ def print_preview(theme: QuillTheme) -> None:
             rgb, alpha = theme.colors[key]
             sw = _swatch(rgb) + " " if use_color else ""
             note = ""
-            if key == "windowFgActive":
+            if key == "windowFg":
+                note = (
+                    f"  ({contrast_ratio(rgb, win_bg):4.1f}:1, "
+                    f"{contrast_ratio(rgb, msg_in):4.1f}:1 in, "
+                    f"{contrast_ratio(rgb, msg_out):4.1f}:1 out)"
+                )
+            elif key == "windowFgActive":
                 note = f"  ({contrast_ratio(rgb, active_bg):4.1f}:1 on accent)"
             elif key == "activeButtonFg":
                 note = f"  ({contrast_ratio(rgb, btn_bg):4.1f}:1 on button)"
